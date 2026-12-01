@@ -18,7 +18,11 @@ let
   planData = planLib.mkPlan merged mergedConfig;
   plan = pkgs.writeText "golden-plan.json" (builtins.toJSON planData);
 
-  renderData = pkgs.writeText "golden-data.json" (builtins.toJSON mergedConfig);
+  # A template emits its own marker line, so pack.nix stays the one place the
+  # wording lives.
+  renderData = pkgs.writeText "golden-data.json" (builtins.toJSON (mergedConfig // {
+    mergeMarkers = lib.mapAttrs (_: g: g.marker) merged.merge;
+  }));
 
   inputArgs = lib.concatMapStringsSep " " (root: "-i ${root}")
     (merged.templateRoots ++ merged.partialRoots);

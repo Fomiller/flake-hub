@@ -9,7 +9,7 @@ Two packs emitting the same path fails at eval:
 
 ```
 mkGolden: pack merge failed:
-  golden-service and golden-base both emit 'justfile'. Add it to golden-service's `overrides` if that is intended.
+  golden-service and golden-base both emit 'README.md'. Add it to golden-service's `overrides` if that is intended.
 ```
 
 The later pack wins, but only if it names the path in its own `overrides`.
@@ -22,7 +22,7 @@ so on) rather than sharing one.
 
 ## Lists concatenate, `repo.nix` replaces
 
-Pack defaults merge additively: two packs contributing to `just.recipes` or
+Pack defaults merge additively: two packs contributing to `just.modules` or
 `ci.jobs` both keep their entries, in pack order. That is what lets
 `golden-service` add a CI job to a workflow `golden-github` owns.
 

@@ -12,14 +12,11 @@
       publish = true;
     };
     gitignore = [ "docs/book/" ];
-    just.recipes = [
-      "docs:\n    mdbook serve docs --open"
-      "docs-build:\n    mdbook build docs"
-    ];
+    just.modules = [ "just/docs.just" ];
   };
   registry = { };
   ownership = {
-    managed = [ "docs/book.toml" "docs/theme/catppuccin.css" ".github/workflows/docs.yml" ];
+    managed = [ "docs/book.toml" "docs/theme/catppuccin.css" ".github/workflows/docs.yml" "just/docs.just" ];
     # The pages are the repo's own writing. The pack seeds a first chapter and
     # a table of contents, then stays out of the way.
     scaffold = [ "docs/src/SUMMARY.md" "docs/src/introduction.md" ];

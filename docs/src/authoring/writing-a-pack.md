@@ -61,7 +61,25 @@ template test would notice — which is why the rendered workflows go through
 actionlint.
 
 Data is not re-rendered. A string in `defaults` containing `{{ }}` reaches the
-output verbatim, so just recipes with `{{env}}` need no escaping at all.
+output verbatim. A `{{ }}` written in a template is Jinja's, so a just module
+that interpolates a variable wraps it: `{% raw %}{{infraDir}}{% endraw %}`.
+
+## Adding just recipes
+
+A pack ships its recipes as its own module, `templates/just/<pack>.just.jinja`,
+marked `managed`. It then appends the path to `just.modules`, and golden-base's
+root `justfile` imports it:
+
+```nix
+defaults.just.modules = [ "just/infra.just" ];
+ownership.managed = [ "just/infra.just" ];
+```
+
+Put each recipe in a `[group('<pack>')]` and give it a one-line comment
+directly above it. `just --list` shows that line as the description. Gate the
+whole template on the pack's `enabled` key, so a repo that turns the pack off
+loses the module too. `just` has one namespace across imports, so a recipe name
+two packs both use is an error.
 
 ## Tests
 

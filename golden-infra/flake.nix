@@ -42,8 +42,8 @@
           packages.files-dev-only = (render ./tests/fixtures/dev-only.nix).filesDrv;
           packages.files-all-envs = (render ./tests/fixtures/all-envs.nix).filesDrv;
 
-          checks.render-dev-only = snapshot "dev-only" 14 ./tests/expected/dev-only ./tests/fixtures/dev-only.nix;
-          checks.render-all-envs = snapshot "all-envs" 20 ./tests/expected/all-envs ./tests/fixtures/all-envs.nix;
+          checks.render-dev-only = snapshot "dev-only" 15 ./tests/expected/dev-only ./tests/fixtures/dev-only.nix;
+          checks.render-all-envs = snapshot "all-envs" 21 ./tests/expected/all-envs ./tests/fixtures/all-envs.nix;
 
           # infra.enabled = false has to render nothing at all: reconcile
           # deletes infra/ first and writes managed files after, so a template
@@ -53,9 +53,11 @@
             # Rooted at $drv, not $drv/infra: with pipefail on, a find over a
             # missing directory fails the whole check for the wrong reason.
             found=$(find "$drv" -path "$drv/infra/*" -type f | wc -l)
-            if [ -e "$drv/.github/workflows/deploy-infra.yml" ]; then
-              found=$((found + 1))
-            fi
+            for f in .github/workflows/deploy-infra.yml just/infra.just; do
+              if [ -e "$drv/$f" ]; then
+                found=$((found + 1))
+              fi
+            done
             if [ "$found" -ne 0 ]; then
               echo "infra.enabled = false still rendered $found file(s):" >&2
               find "$drv" -path "$drv/infra/*" -type f >&2
@@ -100,7 +102,7 @@
 
           # {{infraDir}} is just syntax that has to survive Jinja untouched.
           checks.just-recipes-keep-their-braces = pkgs.runCommand "just-recipes-keep-their-braces" { } ''
-            grep -q 'terragrunt stack run --tf-path terraform --working-dir {{infraDir}} plan' ${(render ./tests/fixtures/dev-only.nix).filesDrv}/justfile
+            grep -q 'terragrunt stack run --tf-path terraform --working-dir {{infraDir}} plan' ${(render ./tests/fixtures/dev-only.nix).filesDrv}/just/infra.just
             touch $out
           '';
 
@@ -154,9 +156,9 @@
             { nativeBuildInputs = [ pkgs.just ]; }
             ''
               mkdir -p repo && cd repo
-              cp ${(render ./tests/fixtures/dev-only.nix).filesDrv}/justfile .
-              chmod +w justfile
-              just --list
+              cp -r ${(render ./tests/fixtures/dev-only.nix).filesDrv}/justfile ${(render ./tests/fixtures/dev-only.nix).filesDrv}/just .
+              chmod -R +w justfile just
+              just --list | grep -q plan-all
               just --evaluate >/dev/null
 
               # The exact shape gh-actions calls. An undeclared infraDir fails

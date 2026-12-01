@@ -9,16 +9,21 @@
     # Packs concatenate list defaults, so a pack adds its build output here
     # rather than shipping its own .gitignore.
     gitignore = [ "result" "result-*" ".direnv/" ".DS_Store" ];
-    just = {
-      enabled = true;
-      variables = [ ];
-      recipes = [ ];
-    };
+    # Each pack appends its own module, and the root justfile imports them in
+    # pack order. Not in the schema: a repo imports its own below the marker.
+    just.modules = [ "just/golden.just" ];
     unmanaged = [ ];
   };
   registry = { };
+  merge.justfile = {
+    globs = [ "justfile" ];
+    marker = "# ===== ADD YOUR OWN IMPORTS AND RECIPES BELOW THIS LINE — preserved across regeneration =====";
+    # Earlier releases managed the whole justfile, so a copy with no marker is
+    # one this pack wrote and is safe to replace.
+    whenUnmarked = "reseed";
+  };
   ownership = {
-    managed = [ ".gitignore" "justfile" ];
+    managed = [ ".gitignore" "just/golden.just" ];
     scaffold = [ "README.md" ];
     # Editor and shell setup is the developer's, not the repo's. Listed here so
     # a repo that already has the generated copies gets them removed.
@@ -40,10 +45,6 @@
       type = "string";
       description = "Short name for display. Empty means name with namePrefix removed.";
     };
-    "just.enabled" = {
-      type = "bool";
-      description = "Whether to write the justfile. False leaves the repo with no recipes at all.";
-    };
     "description" = {
       type = "string";
       description = "One line about the repo. Shown in the generated README.";
@@ -51,14 +52,6 @@
     "gitignore" = {
       type = "list";
       description = "Lines written to .gitignore, one per entry. Packs append to this.";
-    };
-    "just.variables" = {
-      type = "list";
-      description = "Top-level justfile variables, as { name, value }. Declaring one is what lets `just name=value <recipe>` override it. Packs append to this.";
-    };
-    "just.recipes" = {
-      type = "list";
-      description = "Recipes written to the justfile. Packs append to this.";
     };
     "unmanaged" = {
       type = "list";

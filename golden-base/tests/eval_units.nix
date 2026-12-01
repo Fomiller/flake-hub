@@ -473,6 +473,64 @@ in
     ];
   };
 
+  testMergeGroupPathLandsInMergeList = {
+    expr = (plan.mkPlan
+      (planFixture // {
+        owners = planFixture.owners // { justfile = "golden-base"; };
+        ownership = planFixture.ownership // { managed = [ ".gitignore" ]; };
+        merge.justfile = { globs = [ "justfile" ]; marker = "# --"; whenUnmarked = "reseed"; };
+      })
+      planConfig).merge;
+    expected = [{ path = "justfile"; marker = "# --"; whenUnmarked = "reseed"; }];
+  };
+
+  testMergeGroupWithoutMarkerThrows = {
+    expr = plan.mkPlan
+      (planFixture // { merge.j = { globs = [ ".gitignore" ]; marker = ""; }; ownership = planFixture.ownership // { managed = [ ]; }; })
+      planConfig;
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*merge group 'j' has no marker(.|\n)*";
+    };
+  };
+
+  testMergeGroupAndManagedGlobOverlapThrows = {
+    expr = plan.mkPlan
+      (planFixture // { merge.j = { globs = [ ".gitignore" ]; marker = "# --"; }; })
+      planConfig;
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*matches a merge group and a managed or scaffold glob(.|\n)*";
+    };
+  };
+
+  testPathInTwoMergeGroupsThrows = {
+    expr = plan.mkPlan
+      (planFixture // {
+        ownership = planFixture.ownership // { managed = [ ]; };
+        merge = {
+          a = { globs = [ ".gitignore" ]; marker = "# a"; };
+          b = { globs = [ "*" ]; marker = "# b"; };
+        };
+      })
+      planConfig;
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*matches more than one merge group \\(a, b\\)(.|\n)*";
+    };
+  };
+
+  testSameMergeGroupInTwoPacksThrows = {
+    expr = (merge.mergePacks [
+      (packA // { merge.justfile = { globs = [ "a" ]; marker = "# a"; }; })
+      (packB // { overrides = [ "shared.txt" ]; merge.justfile = { globs = [ "b" ]; marker = "# b"; }; })
+    ]).merge;
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*b and a both declare merge group 'justfile'(.|\n)*";
+    };
+  };
+
   testManagedScaffoldOverlapThrows = {
     expr = (builtins.tryEval (builtins.deepSeq
       (plan.mkPlan

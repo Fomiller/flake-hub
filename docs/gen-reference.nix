@@ -56,6 +56,11 @@ let
     if paths == [ ] then "_none_"
     else lib.concatStringsSep ", " (map (p: "`${p}`") paths);
 
+  mergeList =
+    let globs = lib.concatMap (g: g.globs) (builtins.attrValues (pack.merge or { })); in
+    if globs == [ ] then "_none_"
+    else lib.concatStringsSep ", " (map (p: "`${p}`") globs);
+
   # Schema keys are dotted paths. Rebuild the nesting so the example looks like
   # a repo.nix and not a list of strings. __key marks a leaf and holds the
   # dotted name, which is how the schema and defaults are indexed.
@@ -168,6 +173,7 @@ in
   | Class | Paths |
   |---|---|
   | managed | ${fileList "managed"} |
+  | merge | ${mergeList} |
   | scaffold | ${fileList "scaffold"} |
   | retired | ${fileList "retired"} |
 ''

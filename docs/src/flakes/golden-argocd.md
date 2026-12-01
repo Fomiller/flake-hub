@@ -45,6 +45,7 @@ to, so deleting a line changes nothing. Required keys need a real value.
 | Class | Paths |
 |---|---|
 | managed | `argocd.yaml` |
+| merge | _none_ |
 | scaffold | `helm/*/Chart.yaml`, `helm/*/values.yaml`, `helm/*/templates/*`, `argocd/overlays/values.app.base.yaml`, `argocd/overlays/*/values.app.yaml`, `argocd/overlays/*/values.kargo.yaml`, `argocd/overlays/*/kustomization.yaml` |
 | retired | `deploy/chart/Chart.yaml`, `deploy/chart/values.yaml`, `deploy/chart/templates/deployment.yaml`, `deploy/chart/templates/service.yaml`, `deploy/chart/templates/helpers.tpl`, `kargo/values.yaml` |
 <!-- END GENERATED REFERENCE -->

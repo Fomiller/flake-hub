@@ -9,7 +9,8 @@ itself, see `golden-engine/README.md`.
 | File            | Class      | Behavior                                    |
 | --------------- | ---------- | -------------------------------------------- |
 | `.gitignore`    | managed    | Regenerated every run.                       |
-| `justfile`      | managed    | Regenerated every run.                       |
+| `justfile`      | merge      | Regenerated down to the marker line. Your recipes below it are kept. |
+| `just/golden.just` | managed | `generate`, `drift` and `flake-check`.      |
 | `README.md`     | scaffold   | Written once by `generate`, then yours to edit. |
 | `.editorconfig` | retired    | Removed if present. Editor setup is yours, not the pack's. |
 | `.envrc`        | retired    | Removed if present. Shell setup is yours, not the pack's. |
@@ -23,7 +24,6 @@ itself, see `golden-engine/README.md`.
 | `name`          | string | yes      | Repo name. Used in the generated `README.md` and elsewhere. |
 | `description`   | string | no       | Shown in the generated `README.md` if set. |
 | `gitignore`     | list   | no       | Lines written to `.gitignore`, one per entry. |
-| `just.recipes`  | list   | no       | Extra recipes rendered into `justfile`. |
 | `unmanaged`     | list   | no       | Generated paths to leave alone. See `golden-engine/README.md` for what "unmanaged" means. |
 
 List keys are additive across packs, so a pack adds its own build output to

@@ -18,11 +18,6 @@ to, so deleting a line changes nothing. Required keys need a real value.
   name = "…";  # required, string
   description = "";  # string, default
   gitignore = [ "result" "result-*" ".direnv/" ".DS_Store" ];  # list, default
-  just = {
-    enabled = true;  # bool, default
-    recipes = [ ];  # list, default
-    variables = [ ];  # list, default
-  };
   namePrefix = "";  # string, default
   slug = "";  # string, default
   unmanaged = [ ];  # list, default
@@ -35,9 +30,6 @@ to, so deleting a line changes nothing. Required keys need a real value.
 |---|---|---|---|---|
 | `description` | string | no | `""` | One line about the repo. Shown in the generated README. |
 | `gitignore` | list | no | `[ "result" "result-*" ".direnv/" ".DS_Store" ]` | Lines written to .gitignore, one per entry. Packs append to this. |
-| `just.enabled` | bool | no | `true` | Whether to write the justfile. False leaves the repo with no recipes at all. |
-| `just.recipes` | list | no | `[ ]` | Recipes written to the justfile. Packs append to this. |
-| `just.variables` | list | no | `[ ]` | Top-level justfile variables, as { name, value }. Declaring one is what lets `just name=value <recipe>` override it. Packs append to this. |
 | `name` | string | yes | — | Repo name. Reaches the README, the chart directory, and the image repository. |
 | `namePrefix` | string | no | `""` | Prefix stripped from name to get the slug. Only read when slug is empty. |
 | `slug` | string | no | `""` | Short name for display. Empty means name with namePrefix removed. |
@@ -47,16 +39,23 @@ to, so deleting a line changes nothing. Required keys need a real value.
 
 | Class | Paths |
 |---|---|
-| managed | `.gitignore`, `justfile` |
+| managed | `.gitignore`, `just/golden.just` |
+| merge | `justfile` |
 | scaffold | `README.md` |
 | retired | `.editorconfig`, `.envrc` |
 <!-- END GENERATED REFERENCE -->
 
 ## Notes
 
-`just.recipes` is a shared list. Any pack can append to it, and the entries land
-in the `justfile` in pack order. A repo can replace the whole list from
-`repo.nix`, but cannot append to it.
+The root `justfile` is a merge file. Above the marker line, golden-base writes a
+`default` recipe that lists every recipe, and one `import?` per pack module:
+`just/golden.just`, then whatever `just/<pack>.just` files the other packs add.
+Below the marker is yours. Add recipes there, or put them in your own
+`just/<name>.just` and import it below the marker. `generate` keeps all of it.
+
+`just/golden.just` holds `generate`, `drift` and `flake-check`. Leave a blank
+line after the marker before your first recipe, or `just --list` shows the
+marker as that recipe's description.
 
 `README.md` is scaffold: it is written once, and after that it is yours. The
 generator never touches it again, so the first commit is the only chance to get

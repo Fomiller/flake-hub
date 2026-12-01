@@ -13,8 +13,8 @@ Pages. The same setup flake-hub's own book uses.
 | `docs/src/SUMMARY.md` | scaffold | the table of contents, then yours |
 | `docs/src/introduction.md` | scaffold | the first page, then yours |
 
-It also adds `docs/book/` to `.gitignore` and `docs` and `docs-build` recipes to
-the justfile.
+It also adds `docs/book/` to `.gitignore`, and writes `just/docs.just` with the
+`docs` and `docs-build` recipes.
 
 ## Schema
 

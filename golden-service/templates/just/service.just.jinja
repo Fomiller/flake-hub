@@ -1,0 +1,19 @@
+{% set lang = languages[language] %}
+{% include "_service_header.jinja" %}
+
+# The same commands ci.yml runs for {{ language }}.
+
+# Build the service.
+[group('service')]
+build:
+    {{ lang.buildCmd }}
+
+# Run the tests.
+[group('service')]
+test:
+    {{ lang.testCmd }}
+
+# Run the linters.
+[group('service')]
+lint:
+    {{ lang.lintCmd }}

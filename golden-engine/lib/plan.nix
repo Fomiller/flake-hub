@@ -41,10 +41,22 @@ let
       trees = lib.unique active;
     };
 
-  classOf = ownership: path:
-    if lib.any (p: matches p path) ownership.managed then "managed"
+  mergeGroupsOf = groups: path:
+    builtins.filter (n: lib.any (g: matches g path) groups.${n}.globs) (builtins.attrNames groups);
+
+  classOf = groups: ownership: path:
+    if mergeGroupsOf groups path != [ ] then "merge"
+    else if lib.any (p: matches p path) ownership.managed then "managed"
     else if lib.any (p: matches p path) ownership.scaffold then "scaffold"
     else null;
+
+  groupErrors = groups: lib.concatMap
+    (n:
+      let g = groups.${n}; in
+      lib.optional ((g.marker or "") == "") "merge group '${n}' has no marker"
+      ++ lib.optional (!(builtins.elem (g.whenUnmarked or "fail") [ "fail" "reseed" ]))
+        "merge group '${n}' has whenUnmarked '${g.whenUnmarked}'; expected fail or reseed")
+    (builtins.attrNames groups);
 in
 {
   mkPlan = merged: config:
@@ -71,8 +83,21 @@ in
       stale = map (u: "unmanaged entry '${u}' in repo.nix matches no generated path")
         (builtins.filter (u: !(builtins.elem u emitted) && !(builtins.elem u retiredAndUnmanaged)) unmanaged);
 
+      groups = merged.merge or { };
+      classify = classOf groups merged.ownership;
+
       unclassified = map (p: "'${p}' is rendered by ${owners.${p}} but matches no ownership glob")
-        (builtins.filter (p: classOf merged.ownership p == null) live);
+        (builtins.filter (p: classify p == null) live);
+
+      # One marker per file, or the split point would depend on attrset order.
+      multiGroup = map (p: "'${p}' matches more than one merge group (${lib.concatStringsSep ", " (mergeGroupsOf groups p)})")
+        (builtins.filter (p: builtins.length (mergeGroupsOf groups p) > 1) live);
+
+      mergeAndOwned = map (p: "'${p}' matches a merge group and a managed or scaffold glob; a file has one class")
+        (builtins.filter
+          (p: mergeGroupsOf groups p != [ ]
+            && lib.any (g: matches g p) (merged.ownership.managed ++ merged.ownership.scaffold))
+          live);
 
       retiredButEmitted = map (p: "'${p}' is listed as retired but is still emitted by ${owners.${p}}")
         (builtins.filter (p: builtins.elem p emitted) merged.ownership.retired);
@@ -105,9 +130,14 @@ in
         trees.trees;
 
       errors = unresolved ++ retiredButUnmanaged ++ stale ++ unclassified ++ retiredButEmitted
-        ++ retiredGlobs ++ bothClasses ++ staleExecutable ++ trees.errors ++ unmanagedUnderTree;
+        ++ retiredGlobs ++ bothClasses ++ staleExecutable ++ trees.errors ++ unmanagedUnderTree
+        ++ groupErrors groups ++ multiGroup ++ mergeAndOwned;
 
-      byClass = cls: builtins.filter (p: classOf merged.ownership p == cls) live;
+      byClass = cls: builtins.filter (p: classify p == cls) live;
+
+      mergeEntry = p:
+        let g = groups.${builtins.head (mergeGroupsOf groups p)}; in
+        { path = p; marker = g.marker; whenUnmarked = g.whenUnmarked or "fail"; };
 
       guard = value:
         if errors == [ ]
@@ -118,6 +148,7 @@ in
       repo = config.name;
       managed = byClass "managed";
       scaffold = byClass "scaffold";
+      merge = map mergeEntry (byClass "merge");
       retired = merged.ownership.retired;
       retiredTrees = trees.trees;
       executable = builtins.filter (p: lib.any (g: matches g p) merged.executable) live;

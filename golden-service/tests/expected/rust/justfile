@@ -1,21 +1,15 @@
 # ---------------------------------------------------------------------------
-# GENERATED FILE — managed by flake-hub (golden-base).
-# Do not edit manually: `nix run .#generate` overwrites it.
-# To change it, edit repo.nix, or the template in the pack that owns it.
+# GENERATED ABOVE THE MARKER — managed by flake-hub (golden-base).
+# `nix run .#generate` rewrites everything down to the marker line.
+# Your own imports and recipes go below the marker. They are kept.
+# To own the whole file, add "justfile" to `unmanaged` in repo.nix.
 # ---------------------------------------------------------------------------
 
-import? 'just/base.just'
+# List every recipe this repo has.
+default:
+    @just --list --unsorted
 
-project := "svc-rust"
+import? 'just/golden.just'
+import? 'just/service.just'
 
-fetch:
-    curl -sSfL https://raw.githubusercontent.com/Fomiller/justfiles/refs/heads/main/base.just > just/base.just
-
-generate:
-    nix run .#generate
-
-build:
-    cargo build --release
-
-test:
-    cargo test --all-features
+# ===== ADD YOUR OWN IMPORTS AND RECIPES BELOW THIS LINE — preserved across regeneration =====
