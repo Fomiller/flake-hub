@@ -60,7 +60,8 @@ to, so deleting a line changes nothing. Required keys need a real value.
 
 | Class | Paths |
 |---|---|
-| managed | `infra/live/root.hcl`, `infra/live/service.hcl`, `infra/live/tags.hcl`, `infra/live/version.hcl`, `infra/live/*/account.hcl`, `.github/workflows/deploy-infra.yml` |
+| managed | `infra/live/root.hcl`, `infra/live/service.hcl`, `infra/live/tags.hcl`, `infra/live/version.hcl`, `infra/live/*/account.hcl`, `.github/workflows/deploy-infra.yml`, `just/infra.just` |
+| merge | _none_ |
 | scaffold | `infra/live/*/README.md`, `infra/live/*/terragrunt.stack.hcl`, `infra/stacks/aws/common/terragrunt.stack.hcl`, `infra/units/aws/common/ecr/*` |
 | retired | _none_ |
 <!-- END GENERATED REFERENCE -->
@@ -146,5 +147,5 @@ empty one is left out of the file rather than written blank.
 
 `infra.enabled = false` deletes `infra/` outright — units, stacks and all — and
 removes the deploy workflow. That is a retired tree, not a gated file: it takes
-hand-written code with it. The `plan` and `apply` recipes stay in the justfile,
-since pack defaults are static.
+hand-written code with it. `just/infra.just` goes too, so the `plan-all` and
+`apply-all` recipes leave with it.

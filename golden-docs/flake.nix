@@ -31,9 +31,11 @@
           checks.disabled-renders-nothing = pkgs.runCommand "docs-disabled-renders-nothing" { } ''
             drv=${disabled.filesDrv}
             found=$(find "$drv" -path "$drv/docs/*" -type f | wc -l)
-            if [ -e "$drv/.github/workflows/docs.yml" ]; then
-              found=$((found + 1))
-            fi
+            for f in .github/workflows/docs.yml just/docs.just; do
+              if [ -e "$drv/$f" ]; then
+                found=$((found + 1))
+              fi
+            done
             if [ "$found" -ne 0 ]; then
               echo "docs.enabled = false still rendered $found file(s)" >&2
               find "$drv" -path "$drv/docs/*" -type f >&2
@@ -53,8 +55,8 @@
             # The loop only visits files the expected tree already has, so an
             # emptied expected tree would pass silently. The count is the guard.
             found=$(cd ${./tests/expected/default} && find . -type f | wc -l)
-            if [ "$found" -ne 5 ]; then
-              echo "expected tree holds $found files, not 5" >&2
+            if [ "$found" -ne 6 ]; then
+              echo "expected tree holds $found files, not 6" >&2
               exit 1
             fi
             for f in $(cd ${./tests/expected/default} && find . -type f | sed 's|^\./||'); do
@@ -116,9 +118,9 @@
             { nativeBuildInputs = [ pkgs.just ]; }
             ''
               mkdir -p repo && cd repo
-              cp ${golden.filesDrv}/justfile .
-              chmod +w justfile
-              just --list
+              cp -r ${golden.filesDrv}/justfile ${golden.filesDrv}/just .
+              chmod -R +w justfile just
+              just --list | grep -q docs-build
               touch $out
             '';
 

@@ -38,25 +38,10 @@ in
       "**/.terraform.lock.hcl"
       "infra/live/*/*/"
     ];
-    # The names and the infraDir variable are not ours to pick: the generated
-    # deploy-infra.yml calls Fomiller/gh-actions, which runs
-    # `just infraDir=<dir> plan-all`. A variable has to be declared before just
-    # will accept an override for it, hence the entry below.
-    just.variables = [
-      { name = "infraDir"; value = "infra/live/dev"; }
-    ];
-    # doppler run is what turns Doppler values into TF_VAR_*. It stays even for
-    # a repo holding no secrets, since the shared workflow requires a Doppler
-    # project either way and an empty config injects nothing.
-    #
-    # {{infraDir}} is just syntax, and it survives as-is: the base template
-    # emits these strings with {{ recipe }}, and Jinja does not re-render data.
-    just.recipes = [
-      "plan-all:\n    doppler run --name-transformer tf-var -- \\\n    terragrunt stack run --tf-path terraform --working-dir {{infraDir}} plan"
-      # --non-interactive on apply only. Without it terragrunt asks to confirm
-      # and CI answers with EOF. plan has nothing to confirm.
-      "apply-all:\n    doppler run --name-transformer tf-var -- \\\n    terragrunt --non-interactive stack run --tf-path terraform --working-dir {{infraDir}} apply"
-    ];
+    # doppler run in just/infra.just is what turns Doppler values into
+    # TF_VAR_*. It stays even for a repo holding no secrets, since the shared
+    # workflow requires a Doppler project either way.
+    just.modules = [ "just/infra.just" ];
   };
   registry = { };
   ownership = {
@@ -67,6 +52,7 @@ in
       "infra/live/version.hcl"
       "infra/live/*/account.hcl"
       ".github/workflows/deploy-infra.yml"
+      "just/infra.just"
     ];
     # Which stacks an environment gets is the repo's business, not the pack's.
     # So is what the shared stack holds after the first write: the ECR unit is

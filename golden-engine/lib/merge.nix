@@ -57,7 +57,22 @@ in
           errors = acc.errors ++ errs ++ partialErrs;
         };
 
-      folded = lib.foldl' step { owners = { }; partialOwners = { }; errors = partialProblems; } packList;
+      mergeStep = acc: pack:
+        let
+          groups = pack.merge or { };
+          clashes = builtins.filter (n: acc.groups ? ${n}) (builtins.attrNames groups);
+        in
+        {
+          groups = acc.groups // groups;
+          owners = acc.owners // lib.mapAttrs (_: _: pack.name) groups;
+          errors = acc.errors ++ map
+            (n: "${pack.name} and ${acc.owners.${n}} both declare merge group '${n}'")
+            clashes;
+        };
+
+      mergeFolded = lib.foldl' mergeStep { groups = { }; owners = { }; errors = [ ]; } packList;
+
+      folded = lib.foldl' step { owners = { }; partialOwners = { }; errors = partialProblems ++ mergeFolded.errors; } packList;
 
       guard = value:
         if folded.errors == [ ]
@@ -74,6 +89,7 @@ in
       executable = lib.concatMap (p: p.executable) packList;
       # `or [ ]`: a pack that gates nothing does not have to carry the field.
       retireTrees = lib.concatMap (p: p.retireTrees or [ ]) packList;
+      merge = mergeFolded.groups;
       ownership = {
         managed = lib.concatMap (p: p.ownership.managed) packList;
         scaffold = lib.concatMap (p: p.ownership.scaffold) packList;

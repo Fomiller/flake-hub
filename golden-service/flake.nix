@@ -52,20 +52,20 @@
           # .gitignore belongs to golden-base, but it is snapshotted here too:
           # this pack appends its build output to it, and nowhere else proves
           # that two packs' entries both survive the merge.
-          checks.render-go = snapshot "go" 4 ./tests/expected/go ./tests/fixtures/go.nix;
-          checks.render-rust = snapshot "rust" 4 ./tests/expected/rust ./tests/fixtures/rust.nix;
-          checks.render-node = snapshot "node" 4 ./tests/expected/node ./tests/fixtures/node.nix;
+          checks.render-go = snapshot "go" 5 ./tests/expected/go ./tests/fixtures/go.nix;
+          checks.render-rust = snapshot "rust" 5 ./tests/expected/rust ./tests/fixtures/rust.nix;
+          checks.render-node = snapshot "node" 5 ./tests/expected/node ./tests/fixtures/node.nix;
 
           # service.entrypoint has no pack default either — the template falls
           # back to dist/index.js. This covers the case where it is set.
-          checks.render-node-entrypoint = snapshot "node-entrypoint" 3 ./tests/expected/node-entrypoint ./tests/fixtures/node-entrypoint.nix;
+          checks.render-node-entrypoint = snapshot "node-entrypoint" 4 ./tests/expected/node-entrypoint ./tests/fixtures/node-entrypoint.nix;
 
           # service.binary has no pack default: it falls back to the repo name,
           # which packs cannot see. This covers the case where it is set.
-          checks.render-named-binary = snapshot "named-binary" 3 ./tests/expected/binary ./tests/fixtures/binary.nix;
+          checks.render-named-binary = snapshot "named-binary" 4 ./tests/expected/binary ./tests/fixtures/binary.nix;
 
           # A library still builds, tests and lints. Only the Dockerfile is gated.
-          checks.render-library = snapshot "library" 2 ./tests/expected/library ./tests/fixtures/library.nix;
+          checks.render-library = snapshot "library" 3 ./tests/expected/library ./tests/fixtures/library.nix;
 
           # golden-github's own lint check never sees ci.yml, because a repo with
           # no service pack contributes no jobs and gets no workflow.
@@ -89,17 +89,18 @@
               touch $out
             '';
 
-          # Recipe bodies are assembled from pack defaults and the language
-          # registry, so a bad one is only visible once `just` parses the result.
+          # Recipe bodies come from the language registry, so a bad one is only
+          # visible once `just` parses the result.
           checks.rendered-justfile-parses = pkgs.runCommand "rendered-justfile-parses"
             { nativeBuildInputs = [ pkgs.just ]; }
             ''
-              mkdir -p repo && cd repo
               for f in ${(render ./tests/fixtures/go.nix).filesDrv} ${(render ./tests/fixtures/node.nix).filesDrv}; do
-                cp "$f/justfile" .
-                chmod +w justfile
-                just --list
+                rm -rf repo && mkdir repo && cd repo
+                cp -r "$f/justfile" "$f/just" .
+                chmod -R +w justfile just
+                just --list | grep -q lint
                 just --evaluate >/dev/null
+                cd ..
               done
               touch $out
             '';

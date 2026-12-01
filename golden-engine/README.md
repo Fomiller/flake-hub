@@ -60,9 +60,38 @@ running the other.
 | Class       | Behavior                                                     |
 | ----------- | -------------------------------------------------------------- |
 | `managed`   | Overwritten every run. If the template renders empty, the file is deleted. |
+| `merge`     | Managed down to a marker line. Everything below the marker is the repo's and is kept. |
 | `scaffold`  | Written once. After that, it's the repo's — `generate` never touches it again. |
 | `retired`   | Deleted, if present.                                          |
 | `unmanaged` | Never touched. Declared per-repo in `repo.nix`, not per-pack.  |
+
+## Merge files
+
+A pack declares merge groups beside `ownership`:
+
+```nix
+merge.justfile = {
+  globs = [ "justfile" ];
+  marker = "# ===== ADD YOUR OWN IMPORTS AND RECIPES BELOW THIS LINE — preserved across regeneration =====";
+  whenUnmarked = "reseed";   # or "fail", the default
+};
+```
+
+The template writes its own marker with `{{ mergeMarkers.justfile }}`, so the
+wording lives only in `pack.nix`. `reconcile.py` keeps the rendered file up to
+and including the marker, then appends whatever follows the marker in the
+repo's copy.
+
+`whenUnmarked` decides what happens to a committed copy with no marker.
+`fail` stops the run before anything is written. `reseed` overwrites it, which
+is only right when every unmarked copy is one the pack wrote itself.
+
+If a merge file renders empty, the repo's copy is left alone. The part below
+the marker is not the pack's to delete.
+
+Guards: a group needs a marker, `whenUnmarked` must be `fail` or `reseed`, a
+path may match only one group, a merge path may not also match a managed or
+scaffold glob, and two packs may not declare the same group name.
 
 ## Retiring a whole tree
 

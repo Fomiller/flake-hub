@@ -6,6 +6,7 @@ it.
 | Class | Behavior |
 | --- | --- |
 | `managed` | Overwritten every run. If the template renders empty, the file is **deleted**. |
+| `merge` | Managed down to a marker line. Everything below the marker is the repo's and survives every run. |
 | `scaffold` | Written once. After that it is the repo's, and `generate` never touches it again. |
 | `retired` | Deleted, if present. |
 | `unmanaged` | Never touched. Declared per repo in `repo.nix`, not per pack. |
@@ -33,6 +34,25 @@ two are independent.
 
 Mode counts as drift on its own. A file whose contents are right but whose mode
 is wrong gets corrected and reported as a change.
+
+## Merge files
+
+The root `justfile` is the one merge file today. Above the marker, golden-base
+writes a `default` recipe and one `import?` line per pack module. Below it, the
+repo adds its own imports and recipes:
+
+```make
+# ===== ADD YOUR OWN IMPORTS AND RECIPES BELOW THIS LINE — preserved across regeneration =====
+
+import? 'just/mine.just'
+
+# Seed the dev database.
+seed:
+    ./scripts/seed.sh
+```
+
+A copy with no marker line is replaced, because older releases managed the
+whole file. Add `justfile` to `unmanaged` to own all of it.
 
 ## I want to hand-edit a generated file
 

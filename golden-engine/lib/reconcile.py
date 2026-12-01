@@ -12,6 +12,7 @@ get deleted after it was just written.
 import argparse
 import json
 import shutil
+import sys
 from pathlib import Path
 
 
@@ -29,6 +30,15 @@ def main() -> None:
     def mode_of(rel: str) -> int:
         return 0o755 if rel in executable else 0o644
 
+    # Resolved before anything is written, so a merge file with a missing
+    # marker stops the run with the working tree untouched.
+    merges = []
+    for entry in plan.get("merge", []):
+        rel = entry["path"]
+        src = args.files / rel
+        if src.exists():
+            merges.append((rel, merged_text(src, args.root / rel, rel, entry)))
+
     for rel in plan.get("retiredTrees", []):
         actions += remove_tree(args.root / rel, rel)
 
@@ -42,6 +52,9 @@ def main() -> None:
         else:
             actions += remove(args.root / rel, rel, "gated off")
 
+    for rel, text in merges:
+        actions += write_bytes(text.encode(), args.root / rel, rel, "merge", mode_of(rel))
+
     for rel in plan["scaffold"]:
         dst = args.root / rel
         if dst.exists():
@@ -54,7 +67,10 @@ def main() -> None:
 
 
 def write(src: Path, dst: Path, rel: str, why: str, mode: int) -> int:
-    new = src.read_bytes()
+    return write_bytes(src.read_bytes(), dst, rel, why, mode)
+
+
+def write_bytes(new: bytes, dst: Path, rel: str, why: str, mode: int) -> int:
     # A wrong mode counts as drift on its own. Returning early here on matching
     # bytes would leave it uncorrected and report the repo clean.
     if dst.exists() and dst.read_bytes() == new:
@@ -64,10 +80,38 @@ def write(src: Path, dst: Path, rel: str, why: str, mode: int) -> int:
         print(f"  {why}: mode {mode:o} {rel}")
         return 1
     dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(src, dst)
+    dst.write_bytes(new)
     dst.chmod(mode)
     print(f"  {why}: {rel}")
     return 1
+
+
+def merged_text(src: Path, dst: Path, rel: str, entry: dict) -> str:
+    """The rendered file up to and including its marker line, then whatever
+    follows the marker in the repo's copy."""
+    marker = entry["marker"]
+    rendered = src.read_text()
+    if marker not in rendered:
+        sys.exit(f"generate: pack bug: rendered {rel} has no marker line:\n    {marker}")
+    if not dst.exists():
+        return rendered
+    current = dst.read_text()
+    if marker not in current:
+        if entry["whenUnmarked"] == "reseed":
+            return rendered
+        sys.exit(
+            f"generate: cannot reconcile {rel}: it has no marker line:\n"
+            f"    {marker}\n"
+            "Add that line. Everything above it is generated, everything below it is yours.\n"
+            f"Or list '{rel}' in repo.nix `unmanaged` to own the whole file."
+        )
+    return split_at(rendered, marker)[0] + split_at(current, marker)[1]
+
+
+def split_at(text: str, marker: str) -> tuple[str, str]:
+    lines = text.splitlines(keepends=True)
+    i = next(n for n, line in enumerate(lines) if marker in line)
+    return "".join(lines[: i + 1]), "".join(lines[i + 1:])
 
 
 def remove_tree(dst: Path, rel: str) -> int:

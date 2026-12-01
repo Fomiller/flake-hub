@@ -101,6 +101,23 @@
               touch $out
             '';
 
+          checks.justfile-keeps-repo-recipes =
+            let
+              golden = golden-engine.lib.mkGolden { packs = [ self.pack ]; } pkgs (import ./tests/fixtures/repo.nix);
+            in
+            pkgs.runCommand "justfile-keeps-repo-recipes" { nativeBuildInputs = [ pkgs.just ]; } ''
+              mkdir -p repo && cd repo
+              cp ${./tests/fixtures/repo.nix} repo.nix
+              ${golden.generateApp.program}
+              printf '\n# Seed the dev database.\nseed:\n    echo seeding\n' >> justfile
+              ${golden.generateApp.program} | tee ../second-log
+              grep -q '0 change(s)' ../second-log
+              just --list > ../list
+              grep -q 'seed  *# Seed the dev database.' ../list
+              grep -q 'generate  *# Re-render' ../list
+              touch $out
+            '';
+
           # Builds nothing but filesDrv, against a repo.nix whose plan is
           # invalid. If instantiating filesDrv succeeds, planChecksum has
           # stopped forcing the plan guards and this check throws.

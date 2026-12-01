@@ -16,14 +16,11 @@
     # own gitignore because setting that key in repo.nix replaces this list
     # instead of extending it.
     gitignore = [ "bin/" "target/" "node_modules/" "dist/" ".astro/" ];
-    just.recipes = [
-      { name = "build"; cmdFrom = "buildCmd"; }
-      { name = "test"; cmdFrom = "testCmd"; }
-    ];
+    just.modules = [ "just/service.just" ];
   };
   registry = import ./registry.nix;
   ownership = {
-    managed = [ "Dockerfile" ];
+    managed = [ "Dockerfile" "just/service.just" ];
     scaffold = [ ];
     retired = [ ];
   };

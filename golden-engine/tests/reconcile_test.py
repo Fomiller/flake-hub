@@ -157,3 +157,80 @@ def test_second_run_changes_nothing(tmp_path):
     run(tmp_path, plan, files)
     after = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
     assert before == after
+
+
+MARKER = "# ===== yours below ====="
+
+
+def merge_plan(when_unmarked="fail"):
+    return base_plan(merge=[{"path": "justfile", "marker": MARKER, "whenUnmarked": when_unmarked}])
+
+
+def run_raw(tmp_path, plan, files):
+    files_dir = tmp_path / "files"
+    for rel, content in files.items():
+        p = files_dir / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content)
+    files_dir.mkdir(exist_ok=True)
+    (tmp_path / "root").mkdir(exist_ok=True)
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(json.dumps(plan))
+    return subprocess.run(
+        [sys.executable, str(RECONCILE), "--files", str(files_dir),
+         "--plan", str(plan_path), "--root", str(tmp_path / "root")],
+        capture_output=True, text=True,
+    )
+
+
+def test_merge_file_is_seeded_when_absent(tmp_path):
+    rendered = f"import? 'a'\n{MARKER}\n"
+    root = run(tmp_path, merge_plan(), {"justfile": rendered})
+    assert (root / "justfile").read_text() == rendered
+
+
+def test_merge_keeps_lines_below_the_marker(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "justfile").write_text(f"old head\n{MARKER}\n\nmine:\n    echo hi\n")
+    run(tmp_path, merge_plan(), {"justfile": f"new head\n{MARKER}\n"})
+    assert (root / "justfile").read_text() == f"new head\n{MARKER}\n\nmine:\n    echo hi\n"
+
+
+def test_merge_unmarked_file_fails_before_anything_is_written(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "justfile").write_text("hand written\n")
+    plan = merge_plan()
+    plan["managed"] = [".gitignore"]
+    out = run_raw(tmp_path, plan, {"justfile": f"head\n{MARKER}\n", ".gitignore": "a\n"})
+    assert out.returncode != 0
+    assert "has no marker line" in out.stderr
+    assert (root / "justfile").read_text() == "hand written\n"
+    assert not (root / ".gitignore").exists()
+
+
+def test_merge_unmarked_file_is_replaced_when_group_reseeds(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "justfile").write_text("fully managed, old release\n")
+    run(tmp_path, merge_plan("reseed"), {"justfile": f"head\n{MARKER}\n"})
+    assert (root / "justfile").read_text() == f"head\n{MARKER}\n"
+
+
+def test_merge_file_absent_from_render_is_left_alone(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "justfile").write_text(f"head\n{MARKER}\nmine\n")
+    run(tmp_path, merge_plan(), {})
+    assert (root / "justfile").read_text() == f"head\n{MARKER}\nmine\n"
+
+
+def test_merge_second_run_changes_nothing(tmp_path):
+    files = {"justfile": f"head\n{MARKER}\n"}
+    root = run(tmp_path, merge_plan(), files)
+    with (root / "justfile").open("a") as f:
+        f.write("\nmine:\n    echo hi\n")
+    out = run_raw(tmp_path, merge_plan(), files)
+    assert out.returncode == 0
+    assert "0 change(s)" in out.stdout
