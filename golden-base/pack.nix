@@ -31,6 +31,11 @@
   };
   overrides = [ ];
   executable = [ ];
+  removedKeys = {
+    "just.recipes" = "move each recipe below the marker line in justfile";
+    "just.variables" = "move each variable below the marker line in justfile";
+    "just.enabled" = "the justfile is always generated; list \"justfile\" in `unmanaged` to own it";
+  };
   schema = {
     "name" = {
       type = "string";

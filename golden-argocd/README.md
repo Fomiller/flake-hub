@@ -14,14 +14,16 @@ render time.
 | `argocd.yaml` | managed | what homelab reads to build the Application |
 | `helm/<chart>/Chart.yaml` | scaffold | name and version |
 | `helm/<chart>/values.yaml` | scaffold | chart defaults |
-| `helm/<chart>/templates/*` | scaffold | deployment, service, helpers |
+| `helm/<chart>/templates/` | seed | deployment, service, helpers, external secrets |
 | `argocd/overlays/values.app.base.yaml` | scaffold | shared chart values |
 | `argocd/overlays/<env>/values.app.yaml` | scaffold | this environment's overrides |
 | `argocd/overlays/<env>/values.kargo.yaml` | scaffold | the promotion pipeline |
 | `argocd/overlays/<env>/kustomization.yaml` | scaffold | inflates both charts |
 
 Scaffold means written on the first `nix run .#generate` and never touched
-again. `only-argocd-yaml-is-managed` is the check that keeps the list at one.
+again. Seed means the whole directory is written once, and while it exists the
+repo decides which files are in it. `only-argocd-yaml-is-managed` is the check
+that keeps the managed list at one.
 
 `<chart>` is the repo's `name`. The chart directory is named after it, so a
 repo that grows a second chart puts it beside the first under `helm/`.

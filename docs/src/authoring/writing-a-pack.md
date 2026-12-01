@@ -15,10 +15,11 @@ misspelled field name is an evaluation error rather than silence.
 | `partials` | path or `null` | includes. Every file must be named `_*` |
 | `defaults` | attrs | config defaults. Lists here concatenate across packs |
 | `registry` | attrs | lookup tables the templates index. Not validated against the schema |
-| `ownership` | attrs | `managed`, `scaffold` and `retired` glob lists |
+| `ownership` | attrs | `managed`, `scaffold` and `retired` glob lists, and an optional `seed` list of directories |
 | `overrides` | list | paths this pack deliberately takes over from an earlier pack |
 | `executable` | list | globs whose generated files land `0755` |
 | `schema` | attrs | dotted key to `{ type; description; required?; values?; }` |
+| `removedKeys` | attrs | optional. A dropped schema key to the hint a repo still setting it sees |
 
 Schema types: `string`, `bool`, `int`, `list`, `attrs`, `enum` (with `values`).
 

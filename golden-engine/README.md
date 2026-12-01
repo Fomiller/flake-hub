@@ -46,7 +46,7 @@ knows nothing about ownership — it's just "here's what these templates
 produce for this config."
 
 `plan` is the ownership classification: which paths are `managed`,
-`scaffold`, `retired`, or `unmanaged`. It's built from the packs' ownership
+`merge`, `scaffold`, `seed`, `retired`, or `unmanaged`. It's built from the packs' ownership
 globs, independently of the render.
 
 `reconcile.py` is the only thing that combines them. It reads the plan and
@@ -62,6 +62,7 @@ running the other.
 | `managed`   | Overwritten every run. If the template renders empty, the file is deleted. |
 | `merge`     | Managed down to a marker line. Everything below the marker is the repo's and is kept. |
 | `scaffold`  | Written once. After that, it's the repo's — `generate` never touches it again. |
+| `seed`      | A whole directory, written only when the directory is missing. Files the repo deletes or renames inside it stay that way. |
 | `retired`   | Deleted, if present.                                          |
 | `unmanaged` | Never touched. Declared per-repo in `repo.nix`, not per-pack.  |
 
@@ -92,6 +93,31 @@ the marker is not the pack's to delete.
 Guards: a group needs a marker, `whenUnmarked` must be `fail` or `reseed`, a
 path may match only one group, a merge path may not also match a managed or
 scaffold glob, and two packs may not declare the same group name.
+
+## Seed trees
+
+`ownership.seed` lists directories, not files. A `*` matches one path segment,
+so `helm/*/templates` covers the chart named after the repo. Every emitted path
+under a matching directory is in that tree.
+
+`reconcile.py` checks which seed roots exist before it writes anything. A root
+that exists is skipped whole. A missing root gets every file the pack renders
+for it.
+
+Guards: an entry must be a relative directory with no trailing slash or `**`,
+a path under a seed tree may not match any other class, and a `retired` entry
+may not sit under one.
+
+## Removed repo.nix keys
+
+When a pack drops a key from its schema, it can say where the key went:
+
+```nix
+removedKeys."just.recipes" = "move each recipe below the marker line in justfile";
+```
+
+A repo that still sets the key, or anything under it, gets that hint once in
+place of an `unknown key` error per entry.
 
 ## Retiring a whole tree
 

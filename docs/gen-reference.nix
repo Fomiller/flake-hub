@@ -52,7 +52,7 @@ let
       ] ++ lib.concatMap rowsFor (builtins.attrNames pack.schema));
 
   fileList = cls:
-    let paths = pack.ownership.${cls}; in
+    let paths = pack.ownership.${cls} or [ ]; in
     if paths == [ ] then "_none_"
     else lib.concatStringsSep ", " (map (p: "`${p}`") paths);
 
@@ -175,5 +175,6 @@ in
   | managed | ${fileList "managed"} |
   | merge | ${mergeList} |
   | scaffold | ${fileList "scaffold"} |
+  | seed | ${fileList "seed"} |
   | retired | ${fileList "retired"} |
 ''

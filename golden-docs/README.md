@@ -10,8 +10,7 @@ Pages. The same setup flake-hub's own book uses.
 | `docs/book.toml` | managed | title, theme, and the repo links |
 | `docs/theme/catppuccin.css` | managed | the vendored Catppuccin stylesheet |
 | `.github/workflows/docs.yml` | managed | builds and deploys on push to main |
-| `docs/src/SUMMARY.md` | scaffold | the table of contents, then yours |
-| `docs/src/introduction.md` | scaffold | the first page, then yours |
+| `docs/src/` | seed | the table of contents and a first page, then the directory is yours |
 
 It also adds `docs/book/` to `.gitignore`, and writes `just/docs.just` with the
 `docs` and `docs-build` recipes.

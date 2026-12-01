@@ -31,12 +31,14 @@
       # {{ name }} in the template path, so the globs match one segment.
       "helm/*/Chart.yaml"
       "helm/*/values.yaml"
-      "helm/*/templates/*"
       "argocd/overlays/values.app.base.yaml"
       "argocd/overlays/*/values.app.yaml"
       "argocd/overlays/*/values.kargo.yaml"
       "argocd/overlays/*/kustomization.yaml"
     ];
+    # Which manifests a chart has is the service's call too: one with no
+    # secrets deletes external-secrets.yaml, and it has to stay deleted.
+    seed = [ "helm/*/templates" ];
     # deploy/chart was the layout before the chart moved under helm/<chart>/.
     #
     # kargo/values.yaml is newer: the promotion pipeline used to be its own

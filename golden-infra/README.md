@@ -18,7 +18,7 @@ repositories the publish workflows push to. Everything else under
 | `infra/live/<env>/terragrunt.stack.hcl` | scaffold | which stacks the environment gets |
 | `infra/live/<env>/README.md` | scaffold | written once, then the directory is yours |
 | `infra/stacks/aws/common/terragrunt.stack.hcl` | scaffold | the units every environment shares |
-| `infra/units/aws/common/ecr/*` | scaffold | the image and chart repositories. Off with `infra.ecr = false` |
+| `infra/units/aws/common/ecr/` | seed | the image and chart repositories. Off with `infra.ecr = false` |
 
 ## The layout
 

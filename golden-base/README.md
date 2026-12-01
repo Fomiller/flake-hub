@@ -10,7 +10,7 @@ itself, see `golden-engine/README.md`.
 | --------------- | ---------- | -------------------------------------------- |
 | `.gitignore`    | managed    | Regenerated every run.                       |
 | `justfile`      | merge      | Regenerated down to the marker line. Your recipes below it are kept. |
-| `just/golden.just` | managed | `generate`, `drift` and `flake-check`.      |
+| `just/golden.just` | managed | `generate`, `drift`, `flake-check` and `update-golden`. |
 | `README.md`     | scaffold   | Written once by `generate`, then yours to edit. |
 | `.editorconfig` | retired    | Removed if present. Editor setup is yours, not the pack's. |
 | `.envrc`        | retired    | Removed if present. Shell setup is yours, not the pack's. |

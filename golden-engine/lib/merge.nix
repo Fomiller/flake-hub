@@ -86,6 +86,7 @@ in
       defaults = mergeDefaults (map (p: p.defaults) packList);
       registry = lib.foldl' lib.recursiveUpdate { } (map (p: p.registry) packList);
       schema = lib.foldl' lib.recursiveUpdate { } (map (p: p.schema) packList);
+      removedKeys = lib.foldl' (a: b: a // b) { } (map (p: p.removedKeys or { }) packList);
       executable = lib.concatMap (p: p.executable) packList;
       # `or [ ]`: a pack that gates nothing does not have to carry the field.
       retireTrees = lib.concatMap (p: p.retireTrees or [ ]) packList;
@@ -93,6 +94,7 @@ in
       ownership = {
         managed = lib.concatMap (p: p.ownership.managed) packList;
         scaffold = lib.concatMap (p: p.ownership.scaffold) packList;
+        seed = lib.concatMap (p: p.ownership.seed or [ ]) packList;
         retired = lib.concatMap (p: p.ownership.retired) packList;
       };
     };

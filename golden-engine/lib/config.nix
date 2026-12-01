@@ -55,8 +55,18 @@ in
       resolved = lib.recursiveUpdate (lib.recursiveUpdate merged.defaults merged.registry) repoConfig;
       flat = flatten merged.schema "" repoConfig;
 
-      unknown = map (e: "unknown key '${e.key}' in repo.nix")
-        (builtins.filter (e: !(merged.schema ? ${e.key})) flat);
+      removed = merged.removedKeys or { };
+      removedKeyOf = key: lib.findFirst (k: key == k || lib.hasPrefix "${k}." key) null (builtins.attrNames removed);
+
+      undeclared = builtins.filter (e: !(merged.schema ? ${e.key})) flat;
+
+      # An attrs value flattens to one key per entry, so a removed key is
+      # reported once rather than once per entry the repo set under it.
+      removedUsed = lib.unique (builtins.filter (k: k != null) (map (e: removedKeyOf e.key) undeclared));
+
+      unknown = map (k: "key '${k}' in repo.nix was removed: ${removed.${k}}") removedUsed
+        ++ map (e: "unknown key '${e.key}' in repo.nix")
+        (builtins.filter (e: removedKeyOf e.key == null) undeclared);
 
       badType = map
         (e: "key '${e.key}' in repo.nix failed its schema: expected ${merged.schema.${e.key}.type}")
