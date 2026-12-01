@@ -61,8 +61,8 @@ in
       "infra/live/*/README.md"
       "infra/live/*/terragrunt.stack.hcl"
       "infra/stacks/aws/common/terragrunt.stack.hcl"
-      "infra/units/aws/common/ecr/*"
     ];
+    seed = [ "infra/units/aws/common/ecr" ];
     retired = [ ];
   };
   # The rest of infra/units and infra/stacks is hand-written, so turning the

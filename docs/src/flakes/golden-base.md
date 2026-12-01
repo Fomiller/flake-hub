@@ -42,6 +42,7 @@ to, so deleting a line changes nothing. Required keys need a real value.
 | managed | `.gitignore`, `just/golden.just` |
 | merge | `justfile` |
 | scaffold | `README.md` |
+| seed | _none_ |
 | retired | `.editorconfig`, `.envrc` |
 <!-- END GENERATED REFERENCE -->
 
@@ -53,7 +54,9 @@ The root `justfile` is a merge file. Above the marker line, golden-base writes a
 Below the marker is yours. Add recipes there, or put them in your own
 `just/<name>.just` and import it below the marker. `generate` keeps all of it.
 
-`just/golden.just` holds `generate`, `drift` and `flake-check`. Leave a blank
+`just/golden.just` holds `generate`, `drift`, `flake-check` and `update-golden`.
+`update-golden` moves every `golden-*` input in `flake.nix` to its newest
+release tag, then regenerates. Renovate does the same thing on its own schedule. Leave a blank
 line after the marker before your first recipe, or `just --list` shows the
 marker as that recipe's description.
 

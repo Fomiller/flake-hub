@@ -43,7 +43,8 @@ to, so deleting a line changes nothing. Required keys need a real value.
 |---|---|
 | managed | `docs/book.toml`, `docs/theme/catppuccin.css`, `.github/workflows/docs.yml`, `just/docs.just` |
 | merge | _none_ |
-| scaffold | `docs/src/SUMMARY.md`, `docs/src/introduction.md` |
+| scaffold | _none_ |
+| seed | `docs/src` |
 | retired | _none_ |
 <!-- END GENERATED REFERENCE -->
 

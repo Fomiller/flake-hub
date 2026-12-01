@@ -51,6 +51,20 @@
 
           # The snapshot covers only this pack's own paths. golden-base's files
           # are already covered by golden-base's snapshot.
+          checks.renamed-page-stays-renamed = pkgs.runCommand "renamed-page-stays-renamed" { } ''
+            mkdir -p repo && cd repo
+            cp ${./tests/fixtures/repo.nix} repo.nix
+            ${golden.generateApp.program}
+            mv docs/src/introduction.md docs/src/overview.md
+            ${golden.generateApp.program} | tee ../second-log
+            grep -q '0 change(s)' ../second-log
+            test ! -e docs/src/introduction.md
+            rm -r docs/src
+            ${golden.generateApp.program}
+            test -e docs/src/introduction.md
+            touch $out
+          '';
+
           checks.render-snapshot = pkgs.runCommand "docs-render-snapshot" { } ''
             # The loop only visits files the expected tree already has, so an
             # emptied expected tree would pass silently. The count is the guard.

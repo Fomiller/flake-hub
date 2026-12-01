@@ -539,4 +539,77 @@ in
       null)).success;
     expected = false;
   };
+
+  testSeedTreeGroupsPathsUnderItsRoot = {
+    expr = (plan.mkPlan
+      (planFixture // {
+        owners = planFixture.owners // { "docs/src/a.md" = "golden-docs"; "docs/src/b/c.md" = "golden-docs"; };
+        ownership = planFixture.ownership // { managed = [ ".gitignore" ]; seed = [ "docs/src" ]; };
+      })
+      planConfig).seed;
+    expected = [{ root = "docs/src"; paths = [ "docs/src/a.md" "docs/src/b/c.md" ]; }];
+  };
+
+  testSeedPatternMatchesOneSegment = {
+    expr = (plan.mkPlan
+      (planFixture // {
+        owners = planFixture.owners // { "helm/x/templates/a.yaml" = "golden-argocd"; };
+        ownership = planFixture.ownership // { managed = [ ".gitignore" ]; seed = [ "helm/*/templates" ]; };
+      })
+      planConfig).seed;
+    expected = [{ root = "helm/x/templates"; paths = [ "helm/x/templates/a.yaml" ]; }];
+  };
+
+  testSeedAndManagedOverlapThrows = {
+    expr = plan.mkPlan
+      (planFixture // {
+        owners = planFixture.owners // { "docs/src/a.md" = "golden-docs"; };
+        ownership = planFixture.ownership // { seed = [ "docs/src" ]; };
+      })
+      planConfig;
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*'docs/src/a.md' sits under seed tree 'docs/src' and also matches a managed glob(.|\n)*";
+    };
+  };
+
+  testSeedEntryWithTrailingSlashThrows = {
+    expr = plan.mkPlan
+      (planFixture // { ownership = planFixture.ownership // { seed = [ "docs/" ]; }; })
+      planConfig;
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*seed entry 'docs/' must be a relative directory(.|\n)*";
+    };
+  };
+
+  testRetiredPathUnderSeedTreeThrows = {
+    expr = plan.mkPlan
+      (planFixture // { ownership = planFixture.ownership // { seed = [ "docs" ]; retired = [ "docs/old.md" ]; }; })
+      planConfig;
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*retired entry 'docs/old.md' sits under seed tree 'docs'(.|\n)*";
+    };
+  };
+
+  testRemovedKeyNamesItsHintOnce = {
+    expr = config.mergeConfig
+      (mergedFixture // { removedKeys."just.recipes" = "move them below the marker in justfile"; })
+      { name = "x"; just.recipes = { a = "x"; b = "y"; }; };
+    expectedError = {
+      type = "ThrownError";
+      msg = "mkGolden: repo.nix is not valid:\n  key 'just.recipes' in repo.nix was removed: move them below the marker in justfile";
+    };
+  };
+
+  testUnrelatedUnknownKeyKeepsPlainMessage = {
+    expr = config.mergeConfig
+      (mergedFixture // { removedKeys."just.recipes" = "gone"; })
+      { name = "x"; just.recipesX = 1; };
+    expectedError = {
+      type = "ThrownError";
+      msg = "(.|\n)*unknown key 'just.recipesX' in repo.nix(.|\n)*";
+    };
+  };
 }

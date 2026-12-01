@@ -42,6 +42,7 @@ to, so deleting a line changes nothing. Required keys need a real value.
 | managed | `Dockerfile`, `just/service.just` |
 | merge | _none_ |
 | scaffold | _none_ |
+| seed | _none_ |
 | retired | _none_ |
 <!-- END GENERATED REFERENCE -->
 

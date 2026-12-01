@@ -7,6 +7,10 @@ no file layout of its own: every path it touches comes from the plan.
 Pass order is load-bearing. Retired paths are removed before anything is
 written, so a path that moved between classes in the same release does not
 get deleted after it was just written.
+
+A seed tree is written only when its root directory is missing. Git does not
+track empty directories, so a repo that deletes every file in one gets it
+seeded again on the next clone.
 """
 
 import argparse
@@ -39,6 +43,8 @@ def main() -> None:
         if src.exists():
             merges.append((rel, merged_text(src, args.root / rel, rel, entry)))
 
+    unseeded = [t for t in plan.get("seed", []) if not (args.root / t["root"]).is_dir()]
+
     for rel in plan.get("retiredTrees", []):
         actions += remove_tree(args.root / rel, rel)
 
@@ -62,6 +68,12 @@ def main() -> None:
         src = args.files / rel
         if src.exists():
             actions += write(src, dst, rel, "scaffold", mode_of(rel))
+
+    for tree in unseeded:
+        for rel in tree["paths"]:
+            src = args.files / rel
+            if src.exists():
+                actions += write(src, args.root / rel, rel, "seed", mode_of(rel))
 
     print(f"generate: {plan['repo']}: {actions} change(s)")
 

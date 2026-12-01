@@ -62,7 +62,8 @@ to, so deleting a line changes nothing. Required keys need a real value.
 |---|---|
 | managed | `infra/live/root.hcl`, `infra/live/service.hcl`, `infra/live/tags.hcl`, `infra/live/version.hcl`, `infra/live/*/account.hcl`, `.github/workflows/deploy-infra.yml`, `just/infra.just` |
 | merge | _none_ |
-| scaffold | `infra/live/*/README.md`, `infra/live/*/terragrunt.stack.hcl`, `infra/stacks/aws/common/terragrunt.stack.hcl`, `infra/units/aws/common/ecr/*` |
+| scaffold | `infra/live/*/README.md`, `infra/live/*/terragrunt.stack.hcl`, `infra/stacks/aws/common/terragrunt.stack.hcl` |
+| seed | `infra/units/aws/common/ecr` |
 | retired | _none_ |
 <!-- END GENERATED REFERENCE -->
 

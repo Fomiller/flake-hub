@@ -46,7 +46,8 @@ to, so deleting a line changes nothing. Required keys need a real value.
 |---|---|
 | managed | `argocd.yaml` |
 | merge | _none_ |
-| scaffold | `helm/*/Chart.yaml`, `helm/*/values.yaml`, `helm/*/templates/*`, `argocd/overlays/values.app.base.yaml`, `argocd/overlays/*/values.app.yaml`, `argocd/overlays/*/values.kargo.yaml`, `argocd/overlays/*/kustomization.yaml` |
+| scaffold | `helm/*/Chart.yaml`, `helm/*/values.yaml`, `argocd/overlays/values.app.base.yaml`, `argocd/overlays/*/values.app.yaml`, `argocd/overlays/*/values.kargo.yaml`, `argocd/overlays/*/kustomization.yaml` |
+| seed | `helm/*/templates` |
 | retired | `deploy/chart/Chart.yaml`, `deploy/chart/values.yaml`, `deploy/chart/templates/deployment.yaml`, `deploy/chart/templates/service.yaml`, `deploy/chart/templates/helpers.tpl`, `kargo/values.yaml` |
 <!-- END GENERATED REFERENCE -->
 
@@ -64,8 +65,11 @@ One file is managed: the root `argocd.yaml`. homelab's services ApplicationSet
 holds a list of repo URLs and asks each one for that file, so a service declares
 its own name, environment and namespace instead of homelab keeping a copy.
 
-Everything else is scaffold: `Chart.yaml`, `values.yaml`, the chart templates,
-the shared `argocd/overlays/values.app.base.yaml`, and the environment's
+The chart's `templates/` directory is a seed tree. The pack writes it once, and
+after that the repo decides which manifests exist: a service with no secrets
+deletes `external-secrets.yaml`, and it stays deleted.
+
+Everything else is scaffold: `Chart.yaml`, `values.yaml`, the shared `argocd/overlays/values.app.base.yaml`, and the environment's
 `values.app.yaml`, `values.kargo.yaml` and `kustomization.yaml`. What a service
 deploys changes for reasons `repo.nix` never sees — a promoted chart version, an
 env var, a probe — and a managed file would revert every one of them on the next

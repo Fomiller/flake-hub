@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -234,3 +235,41 @@ def test_merge_second_run_changes_nothing(tmp_path):
     out = run_raw(tmp_path, merge_plan(), files)
     assert out.returncode == 0
     assert "0 change(s)" in out.stdout
+
+
+def seed_plan():
+    return base_plan(seed=[{"root": "docs/src", "paths": ["docs/src/a.md", "docs/src/b.md"]}])
+
+
+SEED_FILES = {"docs/src/a.md": "a\n", "docs/src/b.md": "b\n"}
+
+
+def test_seed_tree_is_written_when_root_is_absent(tmp_path):
+    root = run(tmp_path, seed_plan(), SEED_FILES)
+    assert (root / "docs/src/a.md").read_text() == "a\n"
+    assert (root / "docs/src/b.md").read_text() == "b\n"
+
+
+def test_seed_tree_keeps_a_deleted_file_deleted(tmp_path):
+    root = run(tmp_path, seed_plan(), SEED_FILES)
+    (root / "docs/src/b.md").unlink()
+    (root / "docs/src/a.md").write_text("edited\n")
+    out = run_raw(tmp_path, seed_plan(), SEED_FILES)
+    assert "0 change(s)" in out.stdout
+    assert not (root / "docs/src/b.md").exists()
+    assert (root / "docs/src/a.md").read_text() == "edited\n"
+
+
+def test_seed_tree_is_written_again_when_root_is_deleted(tmp_path):
+    root = run(tmp_path, seed_plan(), SEED_FILES)
+    shutil.rmtree(root / "docs/src")
+    run(tmp_path, seed_plan(), SEED_FILES)
+    assert (root / "docs/src/b.md").read_text() == "b\n"
+
+
+def test_seed_tree_root_present_from_an_earlier_scaffold_is_left_alone(tmp_path):
+    root = tmp_path / "root"
+    (root / "docs/src").mkdir(parents=True)
+    (root / "docs/src/renamed.md").write_text("mine\n")
+    run(tmp_path, seed_plan(), SEED_FILES)
+    assert sorted(p.name for p in (root / "docs/src").iterdir()) == ["renamed.md"]

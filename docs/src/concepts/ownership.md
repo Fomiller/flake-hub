@@ -8,12 +8,31 @@ it.
 | `managed` | Overwritten every run. If the template renders empty, the file is **deleted**. |
 | `merge` | Managed down to a marker line. Everything below the marker is the repo's and survives every run. |
 | `scaffold` | Written once. After that it is the repo's, and `generate` never touches it again. |
+| `seed` | A whole directory, written only when the directory is missing. While it exists, `generate` writes nothing inside it, so a deleted or renamed file stays that way. Delete the directory to get a fresh copy. |
 | `retired` | Deleted, if present. |
 | `unmanaged` | Never touched. Declared per repo in `repo.nix`, not per pack. |
 
 A path that a pack emits but no glob classifies is an error, not a default. So
 is a `retired` path a pack still emits, and a path matching both a managed and a
 scaffold glob.
+
+## Scaffold or seed
+
+Both write a starting point and then leave it to the repo. Scaffold works per
+file: a file the repo deletes comes back on the next `generate`. Seed works per
+directory: the pack writes the whole tree once, and while the directory exists
+the file list inside it is the repo's.
+
+Use seed when a repo is expected to add, delete or rename files in a directory,
+such as chart templates or docs pages. Use scaffold for a single file the repo
+edits but keeps.
+
+Git does not track an empty directory. A repo that deletes every file in a
+seed tree gets the tree back on the next clone. To drop one for good, list its
+files in `unmanaged`.
+
+A path under a seed tree may not also match a managed, scaffold or merge glob,
+and a `retired` entry may not sit under one.
 
 ## Deletion is the gating mechanism
 

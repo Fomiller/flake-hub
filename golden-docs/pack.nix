@@ -18,8 +18,10 @@
   ownership = {
     managed = [ "docs/book.toml" "docs/theme/catppuccin.css" ".github/workflows/docs.yml" "just/docs.just" ];
     # The pages are the repo's own writing. The pack seeds a first chapter and
-    # a table of contents, then stays out of the way.
-    scaffold = [ "docs/src/SUMMARY.md" "docs/src/introduction.md" ];
+    # a table of contents, then stays out of the way, so a renamed or deleted
+    # page stays that way.
+    scaffold = [ ];
+    seed = [ "docs/src" ];
     retired = [ ];
   };
   # The pages are hand-written, so turning the pack off has to take them too.

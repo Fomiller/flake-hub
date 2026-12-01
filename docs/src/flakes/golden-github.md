@@ -57,6 +57,7 @@ to, so deleting a line changes nothing. Required keys need a real value.
 | managed | `.github/CODEOWNERS`, `renovate.json`, `.github/workflows/generate.yml`, `.github/workflows/ci.yml`, `.github/workflows/publish-image.yml`, `.github/workflows/publish-chart.yml` |
 | merge | _none_ |
 | scaffold | `AGENTS.md` |
+| seed | _none_ |
 | retired | `CODEOWNERS` |
 <!-- END GENERATED REFERENCE -->
 

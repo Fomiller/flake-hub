@@ -41,6 +41,20 @@ let
       trees = lib.unique active;
     };
 
+  # Every directory above `path`, shortest first, so a nested seed pattern
+  # cannot split a tree an outer pattern already claims.
+  parentDirs = path:
+    let parts = lib.init (lib.splitString "/" path); in
+    builtins.genList (n: lib.concatStringsSep "/" (lib.take (n + 1) parts)) (builtins.length parts);
+
+  seedRootOf = seeds: path:
+    lib.findFirst (d: lib.any (s: matches s d) seeds) null (parentDirs path);
+
+  seedErrors = seeds: map (s: "seed entry '${s}' must be a relative directory with no trailing slash or **")
+    (builtins.filter
+      (s: s == "" || lib.hasPrefix "/" s || lib.hasSuffix "/" s || lib.hasInfix "**" s || lib.hasInfix ".." s)
+      seeds);
+
   mergeGroupsOf = groups: path:
     builtins.filter (n: lib.any (g: matches g path) groups.${n}.globs) (builtins.attrNames groups);
 
@@ -48,6 +62,7 @@ let
     if mergeGroupsOf groups path != [ ] then "merge"
     else if lib.any (p: matches p path) ownership.managed then "managed"
     else if lib.any (p: matches p path) ownership.scaffold then "scaffold"
+    else if seedRootOf (ownership.seed or [ ]) path != null then "seed"
     else null;
 
   groupErrors = groups: lib.concatMap
@@ -99,6 +114,16 @@ in
             && lib.any (g: matches g p) (merged.ownership.managed ++ merged.ownership.scaffold))
           live);
 
+      seeds = merged.ownership.seed or [ ];
+
+      seedAndOwned = map (p: "'${p}' sits under seed tree '${seedRootOf seeds p}' and also matches a ${classify p} glob; a file has one class")
+        (builtins.filter (p: seedRootOf seeds p != null && classify p != "seed") live);
+
+      # A retired path is deleted on every run, which would empty the tree
+      # the repo was promised it owns.
+      seedAndRetired = map (p: "retired entry '${p}' sits under seed tree '${seedRootOf seeds p}'")
+        (builtins.filter (p: seedRootOf seeds p != null) merged.ownership.retired);
+
       retiredButEmitted = map (p: "'${p}' is listed as retired but is still emitted by ${owners.${p}}")
         (builtins.filter (p: builtins.elem p emitted) merged.ownership.retired);
 
@@ -131,13 +156,19 @@ in
 
       errors = unresolved ++ retiredButUnmanaged ++ stale ++ unclassified ++ retiredButEmitted
         ++ retiredGlobs ++ bothClasses ++ staleExecutable ++ trees.errors ++ unmanagedUnderTree
-        ++ groupErrors groups ++ multiGroup ++ mergeAndOwned;
+        ++ groupErrors groups ++ multiGroup ++ mergeAndOwned
+        ++ seedErrors seeds ++ seedAndOwned ++ seedAndRetired;
 
       byClass = cls: builtins.filter (p: classify p == cls) live;
 
       mergeEntry = p:
         let g = groups.${builtins.head (mergeGroupsOf groups p)}; in
         { path = p; marker = g.marker; whenUnmarked = g.whenUnmarked or "fail"; };
+
+      seedPaths = byClass "seed";
+      seedTrees = map
+        (root: { inherit root; paths = builtins.filter (p: seedRootOf seeds p == root) seedPaths; })
+        (lib.unique (map (seedRootOf seeds) seedPaths));
 
       guard = value:
         if errors == [ ]
@@ -149,6 +180,7 @@ in
       managed = byClass "managed";
       scaffold = byClass "scaffold";
       merge = map mergeEntry (byClass "merge");
+      seed = seedTrees;
       retired = merged.ownership.retired;
       retiredTrees = trees.trees;
       executable = builtins.filter (p: lib.any (g: matches g p) merged.executable) live;
